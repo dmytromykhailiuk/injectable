@@ -1,0 +1,68 @@
+{
+  "name": "@dmytromykhailiuk/injectable",
+  "version": "1.0.0",
+  "description": "Dependency injection with nested containers, full TypeScript typings, and ergonomic API",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build"
+  },
+  "keywords": [
+    "dependency-injection",
+    "di",
+    "ioc",
+    "container",
+    "injectable",
+    "inject",
+    "provider",
+    "nested-container",
+    "hierarchical",
+    "multi-provider",
+    "scope",
+    "singleton",
+    "factory",
+    "service-locator",
+    "typescript",
+    "ts",
+    "zero-dependencies",
+    "no-decorators",
+    "esm",
+    "tree-shakeable",
+    "nestjs",
+    "angular"
+  ],
+  "author": "Dmytro Mykhailiuk <dimamykhayluk@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dmytromykhailiuk/injectable"
+  },
+  "bugs": {
+    "url": "https://github.com/dmytromykhailiuk/injectable/issues"
+  },
+  "homepage": "https://github.com/dmytromykhailiuk/injectable#readme",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.5.0",
+    "typescript-eslint": "^8.60.1"
+  }
+}
