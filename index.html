@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>injectable — documentation</title>
+    <meta
+      name="description"
+      content="Dependency injection for TypeScript with nested containers, typed injection tokens, and a decorator-free API. Angular / NestJS providers without the framework. Complete reference."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235B4BD6'/%3E%3Crect x='7' y='7' width='18' height='18' rx='3' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Crect x='12.5' y='12.5' width='7' height='7' rx='1.4' fill='%23fff'/%3E%3C/svg%3E"
+    />
+    <style>
+      /* ── tokens ──────────────────────────────────────────────────────── */
+      :root {
+        --ground: #fbfbfd;
+        --surface: #ffffff;
+        --surface-2: #f3f4f8;
+        --code-bg: #f7f7fb;
+        --ink: #14161c;
+        --ink-2: #3a3f4c;
+        --muted: #6b7181;
+        --line: #e3e5ec;
+        --line-2: #edeff4;
+        --accent: #5b4bd6;
+        --accent-2: #4436b8;
+        --accent-soft: #efecfd;
+        --wire: #0e7c7b;
+        --warn: #8a5200;
+        --warn-soft: #fcf3e5;
+        --warn-line: #e8cda0;
+        --danger: #b42318;
+        --danger-soft: #fdf1f0;
+        --danger-line: #f0c8c4;
+        --tok-str: #0e7c7b;
+        --tok-kw: #7a3ea8;
+        --tok-com: #8a90a0;
+        --tok-num: #a34a00;
+        --tok-key: #2b5fcf;
+        --shadow: 0 1px 2px rgba(20, 22, 28, 0.05),
+          0 8px 24px -12px rgba(20, 22, 28, 0.14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ground: #0e1014;
+          --surface: #14171d;
+          --surface-2: #191d25;
+          --code-bg: #12151b;
+          --ink: #e9ebf1;
+          --ink-2: #c3c9d6;
+          --muted: #8b93a6;
+          --line: #262b35;
+          --line-2: #1e222b;
+          --accent: #a99bff;
+          --accent-2: #c3b8ff;
+          --accent-soft: #1e1b33;
+          --wire: #4fd1c5;
+          --warn: #e2a85c;
+          --warn-soft: #241c10;
+          --warn-line: #4a3a1e;
+          --danger: #ff9086;
+          --danger-soft: #251413;
+          --danger-line: #4c2622;
+          --tok-str: #5fd3c6;
+          --tok-kw: #c79bf0;
+          --tok-com: #6e7688;
+          --tok-num: #e0a162;
+          --tok-key: #8ab4ff;
+          --shadow: 0 1px 2px rgba(0, 0, 0, 0.4),
+            0 8px 24px -12px rgba(0, 0, 0, 0.6);
+        }
+      }
+      :root[data-theme="dark"] {
+        --ground: #0e1014;
+        --surface: #14171d;
+        --surface-2: #191d25;
+        --code-bg: #12151b;
+        --ink: #e9ebf1;
+        --ink-2: #c3c9d6;
+        --muted: #8b93a6;
+        --line: #262b35;
+        --line-2: #1e222b;
+        --accent: #a99bff;
+        --accent-2: #c3b8ff;
+        --accent-soft: #1e1b33;
+        --wire: #4fd1c5;
+        --warn: #e2a85c;
+        --warn-soft: #241c10;
+        --warn-line: #4a3a1e;
+        --danger: #ff9086;
+        --danger-soft: #251413;
+        --danger-line: #4c2622;
+        --tok-str: #5fd3c6;
+        --tok-kw: #c79bf0;
+        --tok-com: #6e7688;
+        --tok-num: #e0a162;
+        --tok-key: #8ab4ff;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.4),
+          0 8px 24px -12px rgba(0, 0, 0, 0.6);
+      }
+      :root[data-theme="light"] {
+        --ground: #fbfbfd;
+        --surface: #ffffff;
+        --surface-2: #f3f4f8;
+        --code-bg: #f7f7fb;
+        --ink: #14161c;
+        --ink-2: #3a3f4c;
+        --muted: #6b7181;
+        --line: #e3e5ec;
+        --line-2: #edeff4;
+        --accent: #5b4bd6;
+        --accent-2: #4436b8;
+        --accent-soft: #efecfd;
+        --wire: #0e7c7b;
+        --warn: #8a5200;
+        --warn-soft: #fcf3e5;
+        --warn-line: #e8cda0;
+        --danger: #b42318;
+        --danger-soft: #fdf1f0;
+        --danger-line: #f0c8c4;
+        --tok-str: #0e7c7b;
+        --tok-kw: #7a3ea8;
+        --tok-com: #8a90a0;
+        --tok-num: #a34a00;
+        --tok-key: #2b5fcf;
+        --shadow: 0 1px 2px rgba(20, 22, 28, 0.05),
+          0 8px 24px -12px rgba(20, 22, 28, 0.14);
+      }
+
+      /* ── base ────────────────────────────────────────────────────────── */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+        scroll-behavior: smooth;
+        scroll-padding-top: 1.5rem;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--ground);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* ── shell ───────────────────────────────────────────────────────── */
+      .shell {
+        display: grid;
+        grid-template-columns: 17rem minmax(0, 1fr);
+        gap: 3.5rem;
+        max-width: 78rem;
+        margin: 0 auto;
+        padding: 0 1.75rem;
+      }
+      @media (max-width: 62rem) {
+        .shell {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 0;
+        }
+      }
+
+      /* ── sidebar ─────────────────────────────────────────────────────── */
+      .rail {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        max-height: 100vh;
+        overflow-y: auto;
+        padding: 2.25rem 0 3rem;
+      }
+      @media (max-width: 62rem) {
+        .rail {
+          position: static;
+          max-height: none;
+          overflow: visible;
+          padding-bottom: 0;
+        }
+      }
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        margin-bottom: 0.35rem;
+      }
+      .brand-mark {
+        font: 600 0.95rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        color: var(--accent);
+        letter-spacing: -0.01em;
+      }
+      .brand-ver {
+        font: 500 0.7rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        color: var(--muted);
+        padding: 0.15rem 0.35rem;
+        border: 1px solid var(--line);
+        border-radius: 0.3rem;
+      }
+      .brand-sub {
+        margin: 0 0 1.5rem;
+        font-size: 0.82rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .toc-title {
+        font: 600 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+        margin: 0 0 0.7rem;
+      }
+      nav.toc ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.05rem;
+      }
+      nav.toc > ol > li > a {
+        font-weight: 550;
+      }
+      nav.toc a {
+        display: block;
+        padding: 0.27rem 0.6rem;
+        border-left: 2px solid var(--line-2);
+        color: var(--ink-2);
+        text-decoration: none;
+        font-size: 0.855rem;
+        line-height: 1.35;
+        transition: color 0.12s, border-color 0.12s, background 0.12s;
+      }
+      nav.toc a:hover {
+        color: var(--accent);
+        background: var(--accent-soft);
+        border-left-color: var(--accent);
+      }
+      nav.toc a.is-active {
+        color: var(--accent);
+        border-left-color: var(--accent);
+        font-weight: 600;
+      }
+      nav.toc a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+        border-radius: 0.2rem;
+      }
+      nav.toc ol ol a {
+        padding-left: 1.35rem;
+        font-size: 0.81rem;
+        color: var(--muted);
+      }
+      /* theme toggle: fixed at the top of the screen, icon only */
+      .theme-toggle {
+        position: fixed;
+        top: 0.9rem;
+        right: 0.9rem;
+        z-index: 20;
+        display: grid;
+        place-items: center;
+        width: 2.35rem;
+        height: 2.35rem;
+        padding: 0;
+        color: var(--ink-2);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        box-shadow: var(--shadow);
+        cursor: pointer;
+        transition: color 0.12s, border-color 0.12s, background 0.12s;
+      }
+      .theme-toggle:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .theme-toggle:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .theme-toggle .icon {
+        width: 1.15rem;
+        height: 1.15rem;
+        /* both icons share one grid cell, so swapping never shifts anything */
+        grid-area: 1 / 1;
+      }
+
+      /* Which icon shows is derived from the same signals that drive the
+         palette, so it stays correct with or without an explicit override. */
+      .icon-sun {
+        display: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) .icon-moon {
+          display: none;
+        }
+        :root:not([data-theme]) .icon-sun {
+          display: block;
+        }
+      }
+      :root[data-theme="dark"] .icon-moon {
+        display: none;
+      }
+      :root[data-theme="dark"] .icon-sun {
+        display: block;
+      }
+      :root[data-theme="light"] .icon-moon {
+        display: block;
+      }
+      :root[data-theme="light"] .icon-sun {
+        display: none;
+      }
+
+      /* keep the toggle clear of the sidebar on narrow screens */
+      @media (max-width: 62rem) {
+        .rail {
+          padding-right: 3rem;
+        }
+      }
+
+      /* mobile TOC: a plain container on desktop, a collapsible panel below 62rem */
+      @media (max-width: 62rem) {
+        .toc-shell {
+          border: 1px solid var(--line);
+          border-radius: 0.6rem;
+          background: var(--surface);
+          padding: 0.35rem 0.8rem;
+          margin-bottom: 1.5rem;
+        }
+        .toc-shell > summary {
+          cursor: pointer;
+          font: 600 0.8rem/2.2 system-ui, sans-serif;
+          color: var(--ink-2);
+        }
+        .toc-shell[open] > summary {
+          border-bottom: 1px solid var(--line-2);
+          margin-bottom: 0.5rem;
+        }
+        .toc-shell > summary::marker {
+          color: var(--accent);
+        }
+        .toc-shell .toc-title {
+          display: none;
+        } /* the summary already says "Contents" */
+      }
+      @media (min-width: 62.001rem) {
+        .toc-shell > summary {
+          display: none;
+        }
+      }
+
+      /* ── content ─────────────────────────────────────────────────────── */
+      main {
+        padding: 2.25rem 0 6rem;
+        min-width: 0;
+      }
+      .lede {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 2.25rem;
+        margin-bottom: 2.5rem;
+      }
+      h1 {
+        font-family: ui-serif, Georgia, "Iowan Old Style", "Palatino Linotype",
+          Palatino, serif;
+        font-size: clamp(2.1rem, 1.4rem + 2.6vw, 3.1rem);
+        line-height: 1.06;
+        letter-spacing: -0.022em;
+        font-weight: 600;
+        margin: 0 0 0.7rem;
+        text-wrap: balance;
+      }
+      .lede p {
+        font-size: 1.08rem;
+        color: var(--ink-2);
+        margin: 0 0 1rem;
+        max-width: 62ch;
+      }
+      .lede p:last-child {
+        margin-bottom: 0;
+      }
+      .pitch {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: 1.25rem;
+      }
+      .pitch span {
+        font: 500 0.74rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        color: var(--wire);
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 2rem;
+        padding: 0.38rem 0.7rem;
+      }
+
+      section {
+        scroll-margin-top: 1.5rem;
+        padding-top: 2.75rem;
+      }
+      section + section {
+        border-top: 1px solid var(--line-2);
+      }
+      h2 {
+        font-family: ui-serif, Georgia, "Iowan Old Style", Palatino, serif;
+        font-size: 1.85rem;
+        line-height: 1.15;
+        letter-spacing: -0.017em;
+        font-weight: 600;
+        margin: 0 0 0.35rem;
+        text-wrap: balance;
+      }
+      h3 {
+        font-size: 1.12rem;
+        font-weight: 650;
+        letter-spacing: -0.006em;
+        margin: 2.25rem 0 0.6rem;
+        text-wrap: balance;
+      }
+      h4 {
+        font: 600 0.72rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--muted);
+        margin: 1.75rem 0 0.55rem;
+      }
+      .eyebrow {
+        font: 600 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.11em;
+        color: var(--accent);
+        margin: 0 0 0.55rem;
+      }
+      p {
+        margin: 0 0 1rem;
+        max-width: 68ch;
+      }
+      li > p {
+        margin-bottom: 0.4rem;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 0.17em;
+        text-decoration-thickness: 0.06em;
+      }
+      a:hover {
+        color: var(--accent-2);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 0.15rem;
+      }
+      ul,
+      ol {
+        margin: 0 0 1rem;
+        padding-left: 1.25rem;
+        max-width: 68ch;
+      }
+      li {
+        margin-bottom: 0.35rem;
+      }
+      li::marker {
+        color: var(--muted);
+      }
+      strong {
+        font-weight: 640;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--line-2);
+        margin: 2rem 0;
+      }
+
+      /* inline code */
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas,
+          "Liberation Mono", monospace;
+        font-size: 0.875em;
+      }
+      p > code,
+      li > code,
+      td > code,
+      th > code,
+      h3 > code,
+      h2 > code,
+      summary > code,
+      dt > code {
+        background: var(--surface-2);
+        border: 1px solid var(--line-2);
+        border-radius: 0.3rem;
+        padding: 0.08em 0.34em;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      /* code blocks */
+      .snippet {
+        margin: 0 0 1.25rem;
+        border: 1px solid var(--line);
+        border-radius: 0.6rem;
+        background: var(--code-bg);
+        overflow: hidden;
+        box-shadow: var(--shadow);
+      }
+      .snippet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.45rem 0.8rem;
+        border-bottom: 1px solid var(--line-2);
+        background: var(--surface);
+      }
+      .snippet-lang {
+        font: 600 0.66rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--muted);
+      }
+      .snippet-note {
+        font: 500 0.72rem/1.3 system-ui, sans-serif;
+        color: var(--muted);
+        text-align: right;
+      }
+      .snippet pre {
+        margin: 0;
+        padding: 0.95rem 1rem;
+        overflow-x: auto;
+        font-size: 0.845rem;
+        line-height: 1.62;
+      }
+      .snippet code {
+        color: var(--ink);
+        white-space: pre;
+      }
+      .tok-str {
+        color: var(--tok-str);
+      }
+      .tok-kw {
+        color: var(--tok-kw);
+      }
+      .tok-com {
+        color: var(--tok-com);
+        font-style: italic;
+      }
+      .tok-num {
+        color: var(--tok-num);
+      }
+      .tok-key {
+        color: var(--tok-key);
+      }
+
+      /* callouts */
+      .note {
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--accent);
+        background: var(--surface);
+        border-radius: 0.5rem;
+        padding: 0.9rem 1.1rem;
+        margin: 0 0 1.25rem;
+      }
+      .note > :last-child {
+        margin-bottom: 0;
+      }
+      .note-label {
+        font: 600 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--accent);
+        display: block;
+        margin-bottom: 0.4rem;
+      }
+      .note.warn {
+        border-left-color: var(--warn);
+        background: var(--warn-soft);
+        border-color: var(--warn-line);
+      }
+      .note.warn .note-label {
+        color: var(--warn);
+      }
+      .note.danger {
+        border-left-color: var(--danger);
+        background: var(--danger-soft);
+        border-color: var(--danger-line);
+      }
+      .note.danger .note-label {
+        color: var(--danger);
+      }
+
+      /* tables */
+      .table-wrap {
+        overflow-x: auto;
+        margin: 0 0 1.25rem;
+        border: 1px solid var(--line);
+        border-radius: 0.6rem;
+        background: var(--surface);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.875rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.6rem 0.85rem;
+        border-bottom: 1px solid var(--line-2);
+        vertical-align: top;
+      }
+      thead th {
+        font: 600 0.68rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--muted);
+        background: var(--surface-2);
+        white-space: nowrap;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      td code {
+        white-space: nowrap;
+      }
+      td:first-child {
+        white-space: nowrap;
+      }
+
+      /* definition rows for option reference */
+      .opts {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        border: 1px solid var(--line);
+        border-radius: 0.6rem;
+        overflow: hidden;
+        margin: 0 0 1.25rem;
+        background: var(--surface);
+      }
+      .opt {
+        display: grid;
+        grid-template-columns: 13rem minmax(0, 1fr);
+        gap: 1.25rem;
+        padding: 0.8rem 1rem;
+        border-bottom: 1px solid var(--line-2);
+      }
+      .opt:last-child {
+        border-bottom: 0;
+      }
+      @media (max-width: 46rem) {
+        .opt {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 0.25rem;
+        }
+      }
+      .opt-name {
+        font: 600 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        color: var(--accent);
+        word-break: break-word;
+      }
+      .opt-type {
+        display: block;
+        font: 400 0.74rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        color: var(--muted);
+        margin-top: 0.15rem;
+        white-space: normal;
+      }
+      .opt-body {
+        font-size: 0.9rem;
+        color: var(--ink-2);
+      }
+      .opt-body > :last-child {
+        margin-bottom: 0;
+      }
+      .opt-body p {
+        margin-bottom: 0.5rem;
+        max-width: none;
+      }
+
+      .anchor {
+        color: var(--muted);
+        text-decoration: none;
+        opacity: 0;
+        margin-left: 0.4rem;
+        font-weight: 400;
+      }
+      h2:hover .anchor,
+      h3:hover .anchor,
+      .anchor:focus-visible {
+        opacity: 1;
+      }
+
+      footer {
+        border-top: 1px solid var(--line);
+        margin-top: 4rem;
+        padding-top: 1.5rem;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <button
+      class="theme-toggle"
+      type="button"
+      id="theme-toggle"
+      aria-label="Switch theme"
+    >
+      <svg
+        class="icon icon-moon"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <svg
+        class="icon icon-sun"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle
+          cx="12"
+          cy="12"
+          r="4.2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <g stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M12 2.6v2.2M12 19.2v2.2M4.2 12H2M22 12h-2.2" />
+          <path
+            d="M5.9 5.9 4.4 4.4M19.6 19.6l-1.5-1.5M18.1 5.9l1.5-1.5M4.4 19.6l1.5-1.5"
+          />
+        </g>
+      </svg>
+    </button>
+
+    <div class="shell">
+      <div class="rail">
+        <div class="brand">
+          <span class="brand-mark">injectable</span>
+          <span class="brand-ver">1.0.1</span>
+        </div>
+        <p class="brand-sub">
+          Dependency injection with nested containers. Zero dependencies, no
+          decorators.
+        </p>
+
+        <details class="toc-shell" open>
+          <summary>Contents</summary>
+          <p class="toc-title">Contents</p>
+          <nav class="toc" aria-label="Table of contents">
+            <ol>
+              <li><a href="#install">Install</a></li>
+              <li>
+                <a href="#why">The idea</a>
+                <ol>
+                  <li><a href="#why-not">What it is not</a></li>
+                </ol>
+              </li>
+              <li><a href="#quick-start">Quick start</a></li>
+              <li>
+                <a href="#providers">Providers</a>
+                <ol>
+                  <li><a href="#p-class">Class</a></li>
+                  <li><a href="#p-value">useValue</a></li>
+                  <li><a href="#p-create">useCreate</a></li>
+                  <li><a href="#p-existing">useExisting</a></li>
+                  <li><a href="#p-multi">multi</a></li>
+                </ol>
+              </li>
+              <li><a href="#tokens">Injection tokens</a></li>
+              <li><a href="#inject-get">inject vs get</a></li>
+              <li><a href="#options">Injection options</a></li>
+              <li><a href="#nested">Nested containers</a></li>
+              <li><a href="#deferred">Deferred registration</a></li>
+              <li><a href="#lifecycle">Lifecycle</a></li>
+              <li><a href="#recipes">Recipes</a></li>
+              <li>
+                <a href="#angular">Compared to Angular DI</a>
+              </li>
+              <li>
+                <a href="#nestjs">Compared to NestJS DI</a>
+              </li>
+              <li>
+                <a href="#api">API reference</a>
+                <ol>
+                  <li><a href="#api-container">Container</a></li>
+                  <li><a href="#api-errors">Errors</a></li>
+                </ol>
+              </li>
+              <li><a href="#limitations">Limitations</a></li>
+            </ol>
+          </nav>
+        </details>
+      </div>
+
+      <main>
+        <header class="lede">
+          <h1>injectable</h1>
+          <p>
+            Dependency injection for TypeScript, on its own. Hierarchical
+            containers, class / value / factory / alias providers,
+            multi-providers, and typed injection tokens — the model you know
+            from Angular and NestJS, with
+            <strong>no framework around it</strong>.
+          </p>
+          <p>
+            No decorators, no <code>reflect-metadata</code>, no compiler flags.
+            <code>inject()</code> resolves against whichever container is
+            building right now, containers nest so a child falls back to its
+            parent, and resolution is a <code>Map</code> lookup up a chain.
+            Nothing is magic.
+          </p>
+          <div class="pitch">
+            <span>zero dependencies</span>
+            <span>no decorators</span>
+            <span>hierarchical containers</span>
+            <span>typed tokens</span>
+            <span>three functions</span>
+            <span>~99% test coverage</span>
+          </div>
+        </header>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="install">
+          <p class="eyebrow">Getting started</p>
+          <h2>
+            Install<a
+              class="anchor"
+              href="#install"
+              aria-label="Link to Install"
+              >#</a
+            >
+          </h2>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">sh</span></div>
+            <pre><code data-lang="sh">npm i @dmytromykhailiuk/injectable</code></pre>
+          </div>
+          <p>
+            Requires Node <strong>18+</strong> and TypeScript
+            <strong>5.0+</strong>. No <code>reflect-metadata</code>, no
+            <code>experimentalDecorators</code>, nothing to enable in the
+            consuming project. ESM and CJS builds ship side by side with
+            separate <code>.d.ts</code> / <code>.d.cts</code> declarations; the
+            package is side-effect-free.
+          </p>
+          <h4>Three functions, and that is all</h4>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">import {
+  createContainer,      // makes a container (optionally nested under a parent)
+  inject,               // pulls a dependency while a provider is being built
+  createInjectionToken, // a typed key for anything that is not a class
+} from "@dmytromykhailiuk/injectable";</code></pre>
+          </div>
+          <p>
+            Everything else is a provider object you pass to
+            <code>register()</code>, an option you pass to
+            <code>inject()</code> / <code>get()</code>, or an error class you
+            can <code>catch</code>.
+          </p>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="why">
+          <p class="eyebrow">Motivation</p>
+          <h2>
+            The idea<a class="anchor" href="#why" aria-label="Link to The idea"
+              >#</a
+            >
+          </h2>
+          <p>
+            Wiring objects by hand does not scale. You thread the same
+            <code>Logger</code> through six constructors to reach the one class
+            that needs it, and every new dependency edits every call site on the
+            way down. Frameworks solve this with a container — but adopting
+            Angular or NestJS to get one is a lot of framework for one idea.
+          </p>
+          <p>
+            This library is just the container. The model is the one those
+            frameworks use:
+          </p>
+          <div class="opts">
+            <div class="opt">
+              <div class="opt-name">
+                A provider is a recipe<span class="opt-type"
+                  >registered under a key</span
+                >
+              </div>
+              <div class="opt-body">
+                <p>
+                  The key is a class, a string, or a typed token; the recipe is
+                  a class to <code>new</code>, a value to hand back, a factory
+                  to call, or an alias to another key.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                inject() asks the active container<span class="opt-type"
+                  >no container argument</span
+                >
+              </div>
+              <div class="opt-body">
+                <p>
+                  It resolves against whichever container is doing the building
+                  right now — exactly like Angular's <code>inject()</code>. That
+                  is what lets a dependency be declared where it is used.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                Containers nest<span class="opt-type"
+                  >child first, then parent</span
+                >
+              </div>
+              <div class="opt-body">
+                <p>
+                  One rule — a child resolves from itself, then falls back to
+                  its parent — gives you request scopes, feature modules, and
+                  test overrides for free.
+                </p>
+              </div>
+            </div>
+          </div>
+          <h3 id="why-not">
+            What it deliberately is not<a
+              class="anchor"
+              href="#why-not"
+              aria-label="Link to What it is not"
+              >#</a
+            >
+          </h3>
+          <p>
+            No decorators, no <code>reflect-metadata</code>, no module system,
+            no lifecycle hooks beyond <code>destroy</code>, no async providers,
+            no proxies. If you want those,
+            <a href="https://angular.dev/guide/di">Angular</a> and
+            <a href="https://docs.nestjs.com/providers">NestJS</a> are excellent
+            and this is not trying to replace them — this is the resolution
+            model underneath, on its own.
+          </p>
+          <div class="note">
+            <span class="note-label">Note</span>
+            <p>
+              The vocabulary is borrowed openly. <code>provide</code> /
+              <code>useValue</code> / <code>useExisting</code> /
+              <code>multi</code>, hierarchical injectors, and the
+              <code>host</code> / <code>skipSelf</code> /
+              <code>optional</code> modifiers all mean what they mean in
+              Angular. The contribution here is doing it in a few hundred lines
+              with no dependencies.
+            </p>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="quick-start">
+          <h2>
+            Quick start<a
+              class="anchor"
+              href="#quick-start"
+              aria-label="Link to Quick start"
+              >#</a
+            >
+          </h2>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">import { createContainer, inject } from "@dmytromykhailiuk/injectable";
+
+class Logger {
+  log(message: string) {
+    console.log(`[log] ${message}`);
+  }
+}
+
+class UserService {
+  private logger = inject(Logger);
+  greet(name: string) {
+    this.logger.log(`hello, ${name}`);
+  }
+}
+
+const container = createContainer();
+container.register(UserService, Logger); // order does not matter
+
+container.get(UserService).greet("world"); // [log] hello, world</code></pre>
+          </div>
+          <p>
+            <code>inject()</code> is valid
+            <strong>only while a provider is being instantiated</strong> —
+            inside a class constructor (a field initializer counts) or a
+            <code>useCreate</code>
+            factory. To pull an instance out from application code that holds
+            the container, use
+            <code>container.get()</code>.
+          </p>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="providers">
+          <h2>
+            Providers<a
+              class="anchor"
+              href="#providers"
+              aria-label="Link to Providers"
+              >#</a
+            >
+          </h2>
+          <p>
+            Anything you pass to <code>container.register()</code> is a
+            provider. Every provider is instantiated <strong>once</strong>, on
+            registration, and the instance is cached — providers are singletons
+            within their container.
+          </p>
+
+          <h3 id="p-class">
+            Class provider<a
+              class="anchor"
+              href="#p-class"
+              aria-label="Link to Class provider"
+              >#</a
+            >
+          </h3>
+          <p>
+            The simplest form. Pass the class; the container <code>new</code>s
+            it and caches the result.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">class Mailer {}
+
+container.register(Mailer);
+container.get(Mailer); // the same instance every time</code></pre>
+          </div>
+
+          <h3 id="p-value">
+            useValue — a ready-made value<a
+              class="anchor"
+              href="#p-value"
+              aria-label="Link to useValue"
+              >#</a
+            >
+          </h3>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">const API_URL = createInjectionToken&lt;string&gt;("API_URL");
+
+container.register({ provide: API_URL, useValue: "https://api.example.com" });
+
+container.get(API_URL); // "https://api.example.com", typed as string</code></pre>
+          </div>
+
+          <h3 id="p-create">
+            useCreate — factory or class<a
+              class="anchor"
+              href="#p-create"
+              aria-label="Link to useCreate"
+              >#</a
+            >
+          </h3>
+          <p>
+            <code>useCreate</code> takes a zero-argument factory
+            <strong>or</strong> a class. Call <code>inject()</code> inside it to
+            pull in other providers — that is how you wire what would otherwise
+            be constructor arguments.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">const LOGGER = createInjectionToken&lt;Logger&gt;("LOGGER");
+
+container.register({
+  provide: LOGGER,
+  useCreate: () =&gt; {
+    const platform = inject(PlatformFacade);
+    return platform.isServer ? inject(ServerLogger) : inject(BrowserLogger);
+  },
+});</code></pre>
+          </div>
+          <p>
+            Injecting through default parameters works too, which reads nicely
+            for classes:
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">class Group {
+  constructor(private logger = inject&lt;Logger&gt;(LOGGER)) {}
+}</code></pre>
+          </div>
+
+          <h3 id="p-existing">
+            useExisting — alias<a
+              class="anchor"
+              href="#p-existing"
+              aria-label="Link to useExisting"
+              >#</a
+            >
+          </h3>
+          <p>
+            Resolve another token now and store the
+            <strong>same</strong> instance under a new key.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">container.register(Logger);
+container.register({ provide: "AppLogger", useExisting: Logger });
+
+container.get("AppLogger") === container.get(Logger); // true</code></pre>
+          </div>
+
+          <h3 id="p-multi">
+            multi — collect into an array<a
+              class="anchor"
+              href="#p-multi"
+              aria-label="Link to multi"
+              >#</a
+            >
+          </h3>
+          <p>
+            Register the same token several times with
+            <code>multi: true</code> and read the values back as an array.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">const HOOKS = createInjectionToken&lt;string&gt;("HOOKS");
+
+container.register(
+  { provide: HOOKS, useValue: "before", multi: true },
+  { provide: HOOKS, useValue: "after", multi: true },
+);
+
+container.get(HOOKS, { multi: true }); // ["before", "after"]</code></pre>
+          </div>
+          <p>
+            For class-based multi providers there is an array sugar —
+            <code>[Class]</code> — that both <code>inject()</code> and
+            <code>get()</code> accept:
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">container.register({ provide: Middleware, useCreate: Cors, multi: true });
+container.register({ provide: Middleware, useCreate: Auth, multi: true });
+
+container.get([Middleware]); // Middleware[]
+inject([Middleware]);        // same, inside a factory</code></pre>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="tokens">
+          <h2>
+            Injection tokens<a
+              class="anchor"
+              href="#tokens"
+              aria-label="Link to Injection tokens"
+              >#</a
+            >
+          </h2>
+          <p>
+            For anything that is not a class — primitives, interfaces, abstract
+            contracts — create a token.
+            <code>createInjectionToken&lt;T&gt;()</code> returns a real
+            <code>symbol</code>, so it can never collide with a string used
+            elsewhere, and it carries <code>T</code> at the type level, so
+            resolution infers the value type with no second generic.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">interface Config {
+  retries: number;
+}
+const CONFIG = createInjectionToken&lt;Config&gt;("CONFIG");
+
+container.register({ provide: CONFIG, useValue: { retries: 3 } });
+
+container.get(CONFIG).retries; // 3 — typed, no `get&lt;Config&gt;` needed</code></pre>
+          </div>
+          <div class="note">
+            <span class="note-label">Note</span>
+            <p>
+              The <code>id</code> is a label for debugging only. Two tokens made
+              with the same <code>id</code> are still distinct — symbols are
+              compared by identity. Plain strings work as keys too, but a token
+              is safer for anything beyond a quick prototype.
+            </p>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="inject-get">
+          <h2>
+            inject() vs container.get()<a
+              class="anchor"
+              href="#inject-get"
+              aria-label="Link to inject vs get"
+              >#</a
+            >
+          </h2>
+          <p>Both resolve providers; they differ in where they are used.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th><code>inject(token, opts?)</code></th>
+                  <th><code>container.get(token, opts?)</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Called from</td>
+                  <td>
+                    a constructor or <code>useCreate</code> factory, during
+                    registration
+                  </td>
+                  <td>application code holding the container</td>
+                </tr>
+                <tr>
+                  <td>Which container</td>
+                  <td>the one currently building — resolved implicitly</td>
+                  <td>the one you call it on</td>
+                </tr>
+                <tr>
+                  <td>Outside registration</td>
+                  <td>
+                    <strong>throws</strong> <code>InjectOutOfContextError</code>
+                  </td>
+                  <td>always valid</td>
+                </tr>
+                <tr>
+                  <td>Missing &amp; not optional</td>
+                  <td>
+                    <strong>throws</strong> — parks the provider being built
+                  </td>
+                  <td>returns <code>undefined</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">class OrderService {
+  private mailer = inject(Mailer); // OK — inside a constructor
+}
+
+inject(Mailer);        // throws — no active container
+container.get(Mailer); // OK — undefined if not registered</code></pre>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="options">
+          <h2>
+            Injection options<a
+              class="anchor"
+              href="#options"
+              aria-label="Link to Injection options"
+              >#</a
+            >
+          </h2>
+          <p>
+            Both <code>inject()</code> and <code>container.get()</code> accept
+            the same options.
+          </p>
+          <div class="opts">
+            <div class="opt">
+              <div class="opt-name">
+                host<span class="opt-type">boolean</span>
+              </div>
+              <div class="opt-body">
+                <p>Resolve only from this container, ignoring parents.</p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                skipSelf<span class="opt-type">boolean</span>
+              </div>
+              <div class="opt-body">
+                <p>Skip this container, resolve from the parent chain.</p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                multi<span class="opt-type">boolean</span>
+              </div>
+              <div class="opt-body">
+                <p>Treat the result as an array of every registration.</p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                optional<span class="opt-type">boolean</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Return <code>undefined</code> instead of throwing when
+                  missing. The return type widens to include
+                  <code>undefined</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">// With { optional: true } the return type widens to include undefined:
+const analytics = inject(Analytics, { optional: true }) ?? new NoopAnalytics();
+
+container.get(Logger, { skipSelf: true }); // explicitly use the parent's Logger
+container.get(Logger, { host: true });     // only this container's Logger</code></pre>
+          </div>
+          <div class="note">
+            <span class="note-label">Note</span>
+            <p>
+              <code>host</code> and <code>skipSelf</code> are the same flags
+              Angular exposes as <code>@Host()</code> and
+              <code>@SkipSelf()</code>, with the same meaning.
+            </p>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="nested">
+          <h2>
+            Nested containers<a
+              class="anchor"
+              href="#nested"
+              aria-label="Link to Nested containers"
+              >#</a
+            >
+          </h2>
+          <p>
+            Pass a parent to <code>createContainer</code> and resolution becomes
+            hierarchical: a child checks itself first, then falls back to the
+            parent chain.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">const root = createContainer();
+root.register({ provide: "API_URL", useValue: "https://prod.example.com" });
+root.register(Logger);
+
+const scope = createContainer(root);
+scope.register({ provide: "API_URL", useValue: "http://localhost:3000" });
+
+scope.get("API_URL"); // "http://localhost:3000" — child wins
+scope.get(Logger);    // inherited from root</code></pre>
+          </div>
+          <p>
+            For <code>multi</code> providers the arrays merge — the child's
+            values first, then the parent's:
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">root.register({ provide: HOOKS, useValue: "root", multi: true });
+
+const child = createContainer(root);
+child.register({ provide: HOOKS, useValue: "child", multi: true });
+
+child.get(HOOKS, { multi: true }); // ["child", "root"]</code></pre>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="deferred">
+          <h2>
+            Deferred registration<a
+              class="anchor"
+              href="#deferred"
+              aria-label="Link to Deferred registration"
+              >#</a
+            >
+          </h2>
+          <p>
+            Registration order does not matter. If a provider being built calls
+            <code>inject()</code> for a token that has not been registered yet,
+            the container <strong>parks</strong> that registration and re-runs
+            it automatically as soon as the missing token arrives.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">class Db {}
+class UserService {
+  private db = inject(Db);
+}
+
+const c = createContainer();
+c.register(UserService); // Db missing — parked, not thrown
+c.register(Db);          // arrival of Db re-runs UserService
+
+c.get(UserService); // ready</code></pre>
+          </div>
+          <p>
+            This also works across the parent/child boundary — a child waits for
+            a token its parent will register later. It is why
+            <code>register(UserService, Logger)</code> resolves even though the
+            dependent is listed <em>before</em> its dependency.
+          </p>
+          <div class="note warn">
+            <span class="note-label">Trade-off</span>
+            <p>
+              Deferral is forgiving, but it means a genuinely missing dependency
+              surfaces as
+              <code>undefined</code> from <code>get()</code> rather than as a
+              startup error. And two providers that each
+              <code>inject()</code> the other both park forever — there is no
+              cycle-detection error. See <a href="#limitations">Limitations</a>.
+            </p>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="lifecycle">
+          <h2>
+            Lifecycle<a
+              class="anchor"
+              href="#lifecycle"
+              aria-label="Link to Lifecycle"
+              >#</a
+            >
+          </h2>
+          <div class="opts">
+            <div class="opt">
+              <div class="opt-name">
+                destroy()<span class="opt-type">(): void</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Clears every instance, drops subscribers and pending
+                  registrations, detaches from the parent, and emits
+                  <code>container-destroyed</code>. For per-request scopes and
+                  test teardown.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                subscribe(fn)<span class="opt-type"
+                  >(event) =&gt; () =&gt; void</span
+                >
+              </div>
+              <div class="opt-body">
+                <p>
+                  Notifies you on each registration and on destruction; parent
+                  registrations propagate to a child's subscribers. Returns an
+                  unsubscribe function.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                has(token)<span class="opt-type">(): boolean</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Whether a token resolves in this container or any ancestor.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">const container = createContainer();
+
+const unsubscribe = container.subscribe((event) =&gt; {
+  if (event.type === "provider-registered") {
+    console.log("registered:", event.token.toString());
+  } else {
+    console.log("container destroyed");
+  }
+});
+
+container.register(Logger);
+unsubscribe();
+container.destroy();</code></pre>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="recipes">
+          <h2>
+            Recipes<a
+              class="anchor"
+              href="#recipes"
+              aria-label="Link to Recipes"
+              >#</a
+            >
+          </h2>
+
+          <h3 id="recipe-scope">
+            Per-request scope<a
+              class="anchor"
+              href="#recipe-scope"
+              aria-label="Link to Per-request scope"
+              >#</a
+            >
+          </h3>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">function handleRequest(req: Request) {
+  const scope = createContainer(rootContainer);
+  scope.register({ provide: "REQ", useValue: req });
+  try {
+    return scope.get(RequestHandler).run();
+  } finally {
+    scope.destroy();
+  }
+}</code></pre>
+          </div>
+
+          <h3 id="recipe-test">
+            Swap a real service for a fake in tests<a
+              class="anchor"
+              href="#recipe-test"
+              aria-label="Link to Test override"
+              >#</a
+            >
+          </h3>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">const test = createContainer(appContainer);
+test.register({ provide: Mailer, useValue: new FakeMailer() });
+
+expect(test.get(OrderService).checkout()).toMatchSnapshot();</code></pre>
+          </div>
+
+          <h3 id="recipe-module">
+            Group registrations as a "module"<a
+              class="anchor"
+              href="#recipe-module"
+              aria-label="Link to Module grouping"
+              >#</a
+            >
+          </h3>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">export function registerAuthModule(c: Container) {
+  c.register(PasswordHasher, TokenIssuer, {
+    provide: AuthService,
+    useCreate: () =&gt; new AuthService(inject(TokenIssuer), inject(PasswordHasher)),
+  });
+}
+
+registerAuthModule(container);</code></pre>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="angular">
+          <p class="eyebrow">Context</p>
+          <h2>
+            Compared to Angular DI<a
+              class="anchor"
+              href="#angular"
+              aria-label="Link to Compared to Angular DI"
+              >#</a
+            >
+          </h2>
+          <p>
+            The resolution model is deliberately the same as Angular's —
+            <code>inject()</code>, hierarchical injectors, multi-providers, and
+            the <code>host</code> / <code>skipSelf</code> /
+            <code>optional</code> flags all mean what they mean in Angular. The
+            difference is that there is no framework, no <code>NgModule</code>,
+            no decorators, and no compiler step.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head">
+              <span class="snippet-lang">ts</span
+              ><span class="snippet-note">Angular</span>
+            </div>
+            <pre><code data-lang="ts">import { Injectable, InjectionToken, Injector, inject } from "@angular/core";
+
+const API_URL = new InjectionToken&lt;string&gt;("API_URL");
+
+@Injectable()
+class Logger {}
+
+@Injectable()
+class UserService {
+  private logger = inject(Logger);
+  private apiUrl = inject(API_URL);
+}
+
+const injector = Injector.create({
+  providers: [
+    Logger,
+    UserService,
+    { provide: API_URL, useValue: "https://api.example.com" },
+  ],
+});
+
+injector.get(UserService);</code></pre>
+          </div>
+          <div class="snippet">
+            <div class="snippet-head">
+              <span class="snippet-lang">ts</span
+              ><span class="snippet-note">This library</span>
+            </div>
+            <pre><code data-lang="ts">import { createContainer, createInjectionToken, inject } from "@dmytromykhailiuk/injectable";
+
+const API_URL = createInjectionToken&lt;string&gt;("API_URL");
+
+class Logger {}
+
+class UserService {
+  private logger = inject(Logger);
+  private apiUrl = inject(API_URL);
+}
+
+const container = createContainer();
+container.register(Logger, UserService, {
+  provide: API_URL,
+  useValue: "https://api.example.com",
+});
+
+container.get(UserService);</code></pre>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Concept</th>
+                  <th>Angular</th>
+                  <th>This library</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Field injection</td>
+                  <td><code>inject(Dep)</code></td>
+                  <td><code>inject(Dep)</code> — identical</td>
+                </tr>
+                <tr>
+                  <td>Token</td>
+                  <td><code>new InjectionToken&lt;T&gt;("x")</code></td>
+                  <td><code>createInjectionToken&lt;T&gt;("x")</code></td>
+                </tr>
+                <tr>
+                  <td>Value provider</td>
+                  <td><code>{ provide, useValue }</code></td>
+                  <td><code>{ provide, useValue }</code> — identical</td>
+                </tr>
+                <tr>
+                  <td>Factory provider</td>
+                  <td><code>{ provide, useFactory, deps }</code></td>
+                  <td>
+                    <code>{ provide, useCreate }</code>, deps via
+                    <code>inject()</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Alias provider</td>
+                  <td><code>{ provide, useExisting }</code></td>
+                  <td><code>{ provide, useExisting }</code> — identical</td>
+                </tr>
+                <tr>
+                  <td>Class provider</td>
+                  <td><code>{ provide, useClass }</code></td>
+                  <td>
+                    the class, or <code>{ provide, useCreate: Class }</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Multi</td>
+                  <td><code>multi: true</code></td>
+                  <td><code>multi: true</code> — identical</td>
+                </tr>
+                <tr>
+                  <td>Hierarchy</td>
+                  <td>parent/child injectors</td>
+                  <td><code>createContainer(parent)</code></td>
+                </tr>
+                <tr>
+                  <td>Modifiers</td>
+                  <td>
+                    <code>@Host</code> / <code>@SkipSelf</code> /
+                    <code>@Optional</code>
+                  </td>
+                  <td>
+                    <code>{ host }</code> / <code>{ skipSelf }</code> /
+                    <code>{ optional }</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Decorators / metadata</td>
+                  <td>required</td>
+                  <td><strong>none</strong></td>
+                </tr>
+                <tr>
+                  <td>Constructor-type injection</td>
+                  <td><code>constructor(private x: Dep)</code></td>
+                  <td>
+                    <code>inject()</code> — no metadata, no
+                    <code>deps</code> array
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            The one thing Angular does that this cannot is inject through
+            <strong>constructor parameter types</strong>, because that relies on
+            <code>emitDecoratorMetadata</code>. Here dependencies are named
+            explicitly with <code>inject()</code> — a default parameter (<code
+              >constructor(private dep = inject(Dep))</code
+            >) is the closest equivalent, and it needs no build step.
+          </p>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="nestjs">
+          <p class="eyebrow">Context</p>
+          <h2>
+            Compared to NestJS DI<a
+              class="anchor"
+              href="#nestjs"
+              aria-label="Link to Compared to NestJS DI"
+              >#</a
+            >
+          </h2>
+          <p>
+            NestJS wires dependencies through constructor parameter types,
+            <code>@Injectable()</code> decorators,
+            <code>reflect-metadata</code>, and a module graph. This library
+            keeps the same provider vocabulary but replaces the module graph
+            with plain container objects and the decorators with explicit
+            <code>inject()</code>.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head">
+              <span class="snippet-lang">ts</span
+              ><span class="snippet-note">NestJS</span>
+            </div>
+            <pre><code data-lang="ts">import { Injectable, Inject, Module } from "@nestjs/common";
+
+const API_URL = "API_URL";
+
+@Injectable()
+class Logger {}
+
+@Injectable()
+class UserService {
+  constructor(
+    private readonly logger: Logger,
+    @Inject(API_URL) private readonly apiUrl: string,
+  ) {}
+}
+
+@Module({
+  providers: [
+    Logger,
+    UserService,
+    { provide: API_URL, useValue: "https://api.example.com" },
+  ],
+})
+class AppModule {}</code></pre>
+          </div>
+          <div class="snippet">
+            <div class="snippet-head">
+              <span class="snippet-lang">ts</span
+              ><span class="snippet-note">This library</span>
+            </div>
+            <pre><code data-lang="ts">import { createContainer, inject } from "@dmytromykhailiuk/injectable";
+
+const API_URL = "API_URL";
+
+class Logger {}
+
+class UserService {
+  private logger = inject(Logger);
+  private apiUrl = inject&lt;string&gt;(API_URL);
+}
+
+const container = createContainer();
+container.register(Logger, UserService, {
+  provide: API_URL,
+  useValue: "https://api.example.com",
+});</code></pre>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Concept</th>
+                  <th>NestJS</th>
+                  <th>This library</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Marking a class</td>
+                  <td><code>@Injectable()</code></td>
+                  <td>nothing — any class is a provider</td>
+                </tr>
+                <tr>
+                  <td>Injecting a class</td>
+                  <td>constructor param + metadata</td>
+                  <td><code>inject(Dep)</code></td>
+                </tr>
+                <tr>
+                  <td>Injecting a token</td>
+                  <td><code>@Inject(TOKEN) x</code></td>
+                  <td><code>inject(TOKEN)</code></td>
+                </tr>
+                <tr>
+                  <td>Value provider</td>
+                  <td><code>{ provide, useValue }</code></td>
+                  <td><code>{ provide, useValue }</code> — identical</td>
+                </tr>
+                <tr>
+                  <td>Class provider</td>
+                  <td><code>{ provide, useClass }</code></td>
+                  <td><code>{ provide, useCreate: Class }</code></td>
+                </tr>
+                <tr>
+                  <td>Factory provider</td>
+                  <td><code>{ provide, useFactory, inject }</code></td>
+                  <td>
+                    <code>{ provide, useCreate }</code>, deps via
+                    <code>inject()</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Alias provider</td>
+                  <td><code>{ provide, useExisting }</code></td>
+                  <td><code>{ provide, useExisting }</code> — identical</td>
+                </tr>
+                <tr>
+                  <td>Custom token</td>
+                  <td>a string or <code>Symbol</code></td>
+                  <td>
+                    <code>createInjectionToken()</code> (or string / symbol)
+                  </td>
+                </tr>
+                <tr>
+                  <td>Module system</td>
+                  <td><code>@Module({ providers, imports })</code></td>
+                  <td>a plain function that calls <code>register()</code></td>
+                </tr>
+                <tr>
+                  <td>Request scope</td>
+                  <td><code>Scope.REQUEST</code> + machinery</td>
+                  <td><code>createContainer(parent)</code> per request</td>
+                </tr>
+                <tr>
+                  <td>Runtime dependencies</td>
+                  <td><code>reflect-metadata</code></td>
+                  <td><strong>none</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            NestJS resolves the entire module graph at bootstrap and throws if
+            anything is unresolvable. This library resolves lazily and
+            <strong>parks</strong> an unmet dependency until it is registered —
+            more forgiving, but a genuinely missing provider surfaces as
+            <code>undefined</code> from <code>get()</code> rather than as a
+            startup error.
+          </p>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="api">
+          <h2>
+            API reference<a
+              class="anchor"
+              href="#api"
+              aria-label="Link to API reference"
+              >#</a
+            >
+          </h2>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">createInjectionToken&lt;T = unknown&gt;(id: string): InjectionToken&lt;T&gt;;
+createContainer(parent?: Container): Container;
+
+// Injection — same call shape as get()
+inject&lt;T&gt;(token: InjectionToken&lt;T&gt; | (new () =&gt; T), options?: InjectOptions): T;
+inject&lt;T&gt;(token: [new () =&gt; T], options?: InjectOptions): T[];
+inject&lt;T&gt;(token: Token, options: { optional: true }): T | undefined;
+
+interface InjectOptions {
+  host?: boolean;
+  skipSelf?: boolean;
+  multi?: boolean;
+  optional?: boolean;
+}</code></pre>
+          </div>
+
+          <h3 id="api-container">
+            Container<a
+              class="anchor"
+              href="#api-container"
+              aria-label="Link to Container"
+              >#</a
+            >
+          </h3>
+          <div class="opts">
+            <div class="opt">
+              <div class="opt-name">
+                register(...providers)<span class="opt-type"
+                  >(...ProviderOption[]): void</span
+                >
+              </div>
+              <div class="opt-body">
+                <p>
+                  Instantiate and cache one or more providers. Order-independent
+                  — an unmet dependency parks until it arrives.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                get(token, options?)<span class="opt-type"
+                  >resolves, or undefined</span
+                >
+              </div>
+              <div class="opt-body">
+                <p>
+                  Resolve a provider. Never throws for a missing token — reads
+                  as <code>undefined</code> (or <code>[]</code> for multi).
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                has(token)<span class="opt-type">(): boolean</span>
+              </div>
+              <div class="opt-body">
+                <p>Whether a token resolves here or in any ancestor.</p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                destroy()<span class="opt-type">(): void</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Clear instances, drop subscribers and pending work, detach
+                  from the parent, emit <code>container-destroyed</code>.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                subscribe(fn)<span class="opt-type">(): () =&gt; void</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Observe <code>provider-registered</code> and
+                  <code>container-destroyed</code> events. Returns an
+                  unsubscribe function.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <h3 id="api-errors">
+            Errors<a
+              class="anchor"
+              href="#api-errors"
+              aria-label="Link to Errors"
+              >#</a
+            >
+          </h3>
+          <p>
+            All are exported and can be caught with <code>instanceof</code>.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Thrown when</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>InjectOutOfContextError</code></td>
+                  <td>
+                    <code>inject()</code> is called outside a
+                    <code>register()</code> factory or constructor.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>ProviderAlreadyRegisteredError</code></td>
+                  <td>
+                    the same non-multi token is registered twice in one
+                    container.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>MultiProviderConflictError</code></td>
+                  <td>
+                    a token is registered — or read — both as multi and
+                    non-multi.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>EmptyTokenError</code></td>
+                  <td>a provider is registered under an empty string token.</td>
+                </tr>
+                <tr>
+                  <td><code>MissingProviderError</code></td>
+                  <td>
+                    a required <code>inject()</code> cannot resolve (parks the
+                    provider being built).
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="limitations">
+          <h2>
+            Limitations<a
+              class="anchor"
+              href="#limitations"
+              aria-label="Link to Limitations"
+              >#</a
+            >
+          </h2>
+          <div class="opts">
+            <div class="opt">
+              <div class="opt-name">
+                Synchronous only<span class="opt-type">no async providers</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  <code>useCreate</code> cannot return a <code>Promise</code>.
+                  Resolve async work upfront and register the result, or expose
+                  it behind a lazy method.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                No decorators<span class="opt-type">by design</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  <code>@Injectable</code> / <code>@Inject</code> are not part
+                  of this package. Dependencies are named explicitly with
+                  <code>inject()</code>; there is no constructor-type injection
+                  because there is no <code>reflect-metadata</code>.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                Circular dependencies<span class="opt-type">park forever</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  If two providers each <code>inject()</code> the other, both
+                  park and <code>get()</code> returns <code>undefined</code> for
+                  both — there is no cycle-detection error. Break the cycle with
+                  a factory that resolves one side lazily.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                Missing deps are silent<span class="opt-type">use has()</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Because resolution is deferred, an unmet dependency reads as
+                  <code>undefined</code> from <code>get()</code> rather than
+                  throwing at startup. Use <code>has()</code> to assert
+                  presence.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer>
+          <p>
+            MIT ·
+            <a href="https://github.com/dmytromykhailiuk/injectable"
+              >github.com/dmytromykhailiuk/injectable</a
+            >
+            · Run the live tour with <code>npm run playground</code>.
+          </p>
+        </footer>
+      </main>
+    </div>
+    <script>
+      (function () {
+        "use strict";
+
+        // Everything here is progressive enhancement: the page is fully readable
+        // without it. Each part is isolated so one failure cannot take the rest down.
+        function attempt(fn) {
+          try {
+            fn();
+          } catch (err) {
+            if (window.console) console.warn("[docs]", err);
+          }
+        }
+
+        /* ── theme toggle ─────────────────────────────────────────────── */
+        attempt(function () {
+          var root = document.documentElement;
+          var toggle = document.getElementById("theme-toggle");
+          if (!toggle) return;
+
+          function prefersDark() {
+            // matchMedia is missing in some embedded/older engines — treating that
+            // as "light" is harmless, throwing here would kill the whole script.
+            return (
+              typeof window.matchMedia === "function" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches
+            );
+          }
+          function currentTheme() {
+            return (
+              root.getAttribute("data-theme") ||
+              (prefersDark() ? "dark" : "light")
+            );
+          }
+          // The icon itself is chosen in CSS from `data-theme`; JS only flips
+          // the attribute and keeps the accessible name in step.
+          function label() {
+            toggle.setAttribute(
+              "aria-label",
+              currentTheme() === "dark"
+                ? "Switch to light theme"
+                : "Switch to dark theme"
+            );
+          }
+          toggle.addEventListener("click", function () {
+            root.setAttribute(
+              "data-theme",
+              currentTheme() === "dark" ? "light" : "dark"
+            );
+            label();
+          });
+          label();
+        });
+
+        /* ── syntax highlighting ──────────────────────────────────────── */
+        var KEYWORDS = new Set([
+          "const",
+          "let",
+          "var",
+          "function",
+          "return",
+          "import",
+          "export",
+          "from",
+          "type",
+          "interface",
+          "extends",
+          "implements",
+          "new",
+          "class",
+          "if",
+          "else",
+          "for",
+          "of",
+          "in",
+          "await",
+          "async",
+          "true",
+          "false",
+          "null",
+          "undefined",
+          "as",
+          "typeof",
+          "default",
+          "this",
+          "void",
+        ]);
+        var PATTERN =
+          /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)/g;
+
+        function esc(s) {
+          return s
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+        }
+
+        function highlight(code, isJson) {
+          var out = "",
+            last = 0,
+            m;
+          PATTERN.lastIndex = 0;
+          while ((m = PATTERN.exec(code)) !== null) {
+            out += esc(code.slice(last, m.index));
+            if (m[1]) {
+              out += '<span class="tok-com">' + esc(m[1]) + "</span>";
+            } else if (m[2]) {
+              // In JSON, a string immediately followed by ':' is a key.
+              var after = code.slice(PATTERN.lastIndex);
+              var isKey = isJson && /^\s*:/.test(after);
+              out +=
+                '<span class="' +
+                (isKey ? "tok-key" : "tok-str") +
+                '">' +
+                esc(m[2]) +
+                "</span>";
+            } else if (m[3]) {
+              out += '<span class="tok-num">' + esc(m[3]) + "</span>";
+            } else if (m[4] && KEYWORDS.has(m[4])) {
+              out += '<span class="tok-kw">' + esc(m[4]) + "</span>";
+            } else {
+              out += esc(m[0]);
+            }
+            last = PATTERN.lastIndex;
+          }
+          return out + esc(code.slice(last));
+        }
+
+        attempt(function () {
+          Array.prototype.forEach.call(
+            document.querySelectorAll("code[data-lang]"),
+            function (block) {
+              var lang = block.getAttribute("data-lang");
+              if (lang === "sh") return;
+              block.innerHTML = highlight(block.textContent, lang === "json");
+            }
+          );
+        });
+
+        /* ── table-of-contents scroll spy ─────────────────────────────── */
+        attempt(function () {
+          if (!("IntersectionObserver" in window)) return;
+
+          var byId = {};
+          var targets = [];
+          Array.prototype.forEach.call(
+            document.querySelectorAll("nav.toc a"),
+            function (link) {
+              var id = link.getAttribute("href").slice(1);
+              var el = document.getElementById(id);
+              if (!el) return;
+              byId[id] = link;
+              targets.push(el);
+            }
+          );
+          if (!targets.length) return;
+
+          var active = null;
+          function setActive(id) {
+            if (id === active) return;
+            if (active && byId[active])
+              byId[active].classList.remove("is-active");
+            active = id;
+            if (byId[id]) byId[id].classList.add("is-active");
+          }
+
+          var visible = {};
+          var observer = new IntersectionObserver(
+            function (entries) {
+              entries.forEach(function (entry) {
+                visible[entry.target.id] = entry.isIntersecting;
+              });
+              // Highlight the first section, in document order, that is on screen.
+              for (var i = 0; i < targets.length; i++) {
+                if (visible[targets[i].id]) {
+                  setActive(targets[i].id);
+                  return;
+                }
+              }
+            },
+            { rootMargin: "0px 0px -70% 0px", threshold: 0 }
+          );
+          targets.forEach(function (el) {
+            observer.observe(el);
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
