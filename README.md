@@ -45,7 +45,7 @@ The whole surface is three functions — `createContainer`, `inject`, `createInj
 - [Quick start](#quick-start)
 - [Providers](#providers)
 - [Injection tokens](#injection-tokens)
-- [`inject()` vs `container.get()`](#inject-vs-containerget)
+- [inject() vs container.get()](#inject-vs-containerget)
 - [Injection options](#injection-options)
 - [Nested containers](#nested-containers)
 - [Deferred registration](#deferred-registration)
