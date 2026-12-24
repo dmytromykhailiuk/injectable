@@ -43,3 +43,13 @@ export class EmptyTokenError extends Error {
     this.name = "EmptyTokenError";
   }
 }
+
+export class ProvidersNotRegisteredError extends Error {
+  readonly _tag = "ProvidersNotRegisteredError" as const;
+
+  constructor(public readonly tokens: readonly (string | symbol)[]) {
+    const names = tokens.map((token) => (typeof token === "symbol" ? token.description : token));
+    super(`Missing DI providers: ${names.join(", ")}`);
+    this.name = "ProvidersNotRegisteredError";
+  }
+}

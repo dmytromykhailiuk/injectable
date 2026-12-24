@@ -898,7 +898,7 @@
       <div class="rail" id="site-rail">
         <div class="brand">
           <span class="brand-mark">injectable</span>
-          <span class="brand-ver">1.0.2</span>
+          <span class="brand-ver">1.1.0</span>
         </div>
         <p class="brand-sub">
           Dependency injection with nested containers. Zero dependencies, no
@@ -926,15 +926,33 @@
                   <li><a href="#p-create">useCreate</a></li>
                   <li><a href="#p-existing">useExisting</a></li>
                   <li><a href="#p-multi">multi</a></li>
+                  <li><a href="#p-helpers">Typed helpers</a></li>
                 </ol>
               </li>
-              <li><a href="#tokens">Injection tokens</a></li>
+              <li>
+                <a href="#tokens">Injection tokens</a>
+                <ol>
+                  <li><a href="#tokens-named">Named token types</a></li>
+                </ol>
+              </li>
               <li><a href="#inject-get">inject vs get</a></li>
               <li><a href="#options">Injection options</a></li>
               <li><a href="#nested">Nested containers</a></li>
+              <li>
+                <a href="#typed-containers">Typed containers</a>
+                <ol>
+                  <li><a href="#typed-children">Children and parameters</a></li>
+                  <li><a href="#typed-upgrading">Upgrading</a></li>
+                </ol>
+              </li>
               <li><a href="#deferred">Deferred registration</a></li>
               <li><a href="#lifecycle">Lifecycle</a></li>
-              <li><a href="#recipes">Recipes</a></li>
+              <li>
+                <a href="#recipes">Recipes</a>
+                <ol>
+                  <li><a href="#recipe-assert">Startup check</a></li>
+                </ol>
+              </li>
               <li>
                 <a href="#angular">Compared to Angular DI</a>
               </li>
@@ -945,6 +963,7 @@
                 <a href="#api">API reference</a>
                 <ol>
                   <li><a href="#api-container">Container</a></li>
+                  <li><a href="#api-utilities">Utilities</a></li>
                   <li><a href="#api-errors">Errors</a></li>
                 </ol>
               </li>
@@ -976,7 +995,7 @@
             <span>no decorators</span>
             <span>hierarchical containers</span>
             <span>typed tokens</span>
-            <span>three functions</span>
+            <span>three core functions</span>
             <span>~99% test coverage</span>
           </div>
         </header>
@@ -1004,7 +1023,7 @@
             separate <code>.d.ts</code> / <code>.d.cts</code> declarations; the
             package is side-effect-free.
           </p>
-          <h4>Three functions, and that is all</h4>
+          <h4>Three core functions</h4>
           <div class="snippet">
             <div class="snippet-head"><span class="snippet-lang">ts</span></div>
             <pre><code data-lang="ts">import {
@@ -1017,7 +1036,10 @@
             Everything else is a provider object you pass to
             <code>register()</code>, an option you pass to
             <code>inject()</code> / <code>get()</code>, or an error class you
-            can <code>catch</code>.
+            can <code>catch</code>. Four optional utilities sit on top:
+            <a href="#p-helpers"><code>provideValue</code>,
+            <code>provideFactory</code>, <code>provideExisting</code></a> and
+            <a href="#recipe-assert"><code>assertTokensRegistered</code></a>.
           </p>
         </section>
 
@@ -1305,6 +1327,53 @@ container.register({ provide: Middleware, useCreate: Auth, multi: true });
 container.get([Middleware]); // Middleware[]
 inject([Middleware]);        // same, inside a factory</code></pre>
           </div>
+
+          <h3 id="p-helpers">
+            Typed helpers<a
+              class="anchor"
+              href="#p-helpers"
+              aria-label="Link to Typed helpers"
+              >#</a
+            >
+          </h3>
+          <p>
+            <code>provideValue</code>, <code>provideFactory</code> and <code>provideExisting</code> build the provider objects shown above. They check that the value, the factory result or the aliased key matches the type of the token or class. The object form does not.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">import {
+  createContainer,
+  createInjectionToken,
+  inject,
+  provideExisting,
+  provideFactory,
+  provideValue,
+} from "@dmytromykhailiuk/injectable";
+
+class Logger {
+  log(message: string) {}
+}
+
+const PORT = createInjectionToken&lt;number&gt;("PORT");
+const ORIGIN = createInjectionToken&lt;string&gt;("ORIGIN");
+const APP_LOGGER = createInjectionToken&lt;Logger&gt;("APP_LOGGER");
+const HOOKS = createInjectionToken&lt;string&gt;("HOOKS");
+
+const container = createContainer();
+container.register(
+  provideValue(PORT, 8080),
+  provideFactory(ORIGIN, () =&gt; `http://localhost:${inject(PORT)}`),
+  provideExisting(APP_LOGGER, Logger),
+  provideValue(HOOKS, "before", { multi: true }),
+  Logger,
+);
+
+provideValue(PORT, "8080"); // type error: not a number
+container.register({ provide: PORT, useValue: "8080" }); // compiles (and throws here: PORT is taken)</code></pre>
+          </div>
+          <p>
+            The signature is <code>(key, value | factory or class | target key, options?)</code>, where the only option is <code>multi</code>, so a typo such as <code>{ mutli: true }</code> is a type error. A string key carries no type, so it accepts any value.
+          </p>
         </section>
 
         <!-- ──────────────────────────────────────────────────────────── -->
@@ -1339,12 +1408,37 @@ container.get(CONFIG).retries; // 3 — typed, no `get&lt;Config&gt;` needed</co
           <div class="note">
             <span class="note-label">Note</span>
             <p>
-              The <code>id</code> is a label for debugging only. Two tokens made
+              The <code>id</code> is a label for debugging and error messages. Two tokens made
               with the same <code>id</code> are still distinct — symbols are
               compared by identity. Plain strings work as keys too, but a token
               is safer for anything beyond a quick prototype.
             </p>
           </div>
+
+          <h3 id="tokens-named">
+            Named token types<a
+              class="anchor"
+              href="#tokens-named"
+              aria-label="Link to Named token types"
+              >#</a
+            >
+          </h3>
+          <p>
+            To the compiler, two tokens with the same value type are the same type, so a <a href="#typed-containers">typed container</a> cannot tell them apart. Pass the name as a second type argument to separate them:
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">const API_URL = createInjectionToken&lt;string, "API_URL"&gt;("API_URL");
+const APP_NAME = createInjectionToken&lt;string, "APP_NAME"&gt;("APP_NAME");
+
+const container = createContainer().register({ provide: API_URL, useValue: "/api" });
+
+container.get(API_URL); // string
+container.get(APP_NAME); // type error: not registered</code></pre>
+          </div>
+          <p>
+            This is a type-level name only: two different tokens with the same value type <strong>and</strong> the same name are still identical to the compiler.
+          </p>
         </section>
 
         <!-- ──────────────────────────────────────────────────────────── -->
@@ -1522,6 +1616,191 @@ child.get(HOOKS, { multi: true }); // ["child", "root"]</code></pre>
         </section>
 
         <!-- ──────────────────────────────────────────────────────────── -->
+        <section id="typed-containers">
+          <h2>
+            Typed containers<a
+              class="anchor"
+              href="#typed-containers"
+              aria-label="Link to Typed containers"
+              >#</a
+            >
+          </h2>
+          <p>
+            <code>register()</code> returns the container it was called on — the same object — with a type that remembers the registered keys. <code>get()</code> on that value accepts only those keys.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">import {
+  type Container,
+  type TypedContainer,
+  createContainer,
+  createInjectionToken,
+} from "@dmytromykhailiuk/injectable";
+
+class Logger {
+  log(message: string) {}
+}
+class Mailer {
+  send(to: string) {}
+}
+const API_URL = createInjectionToken&lt;string&gt;("API_URL");
+
+const app = createContainer()
+  .register(Logger)
+  .register(
+    { provide: API_URL, useValue: "https://api.example.com" },
+    { provide: "APP_NAME", useValue: "shop" },
+  );
+
+app.get(Logger); // Logger
+app.get(API_URL); // string
+app.get&lt;string&gt;("APP_NAME"); // string — you name the type of a string key
+app.get(Mailer); // type error: not registered</code></pre>
+          </div>
+          <p>
+            <strong>Calling <code>register()</code> on its own line works as before.</strong> It cannot change the type of a variable that is already declared, so a plain container stays plain and <code>get()</code> accepts any key:
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">const container = createContainer(); // Container
+container.register(Logger);
+container.get(Mailer); // no type error, undefined at runtime</code></pre>
+          </div>
+          <p>
+            The same applies to a typed variable: <code>app.register(Mailer)</code> on a separate line registers <code>Mailer</code>, but <code>app.get(Mailer)</code> is still a type error. Keys accumulate only along the chain.
+          </p>
+
+          <h3 id="typed-children">
+            Children and parameters<a
+              class="anchor"
+              href="#typed-children"
+              aria-label="Link to Children and parameters"
+              >#</a
+            >
+          </h3>
+          <p>
+            A child of a typed container inherits its keys and adds its own. A child of a plain <code>Container</code> does not know the parent's keys.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">const scope = createContainer(app).register(Mailer);
+
+scope.get(Logger); // inherited
+scope.get(Mailer); // own</code></pre>
+          </div>
+          <p>
+            Use <code>TypedContainer&lt;...&gt;</code> to require keys in a parameter. A container with more keys fits; one without them, or a plain <code>Container</code>, does not.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">function greet(c: TypedContainer&lt;typeof Logger&gt;) {
+  c.get(Logger).log("hi");
+}
+
+greet(scope);
+greet(createContainer()); // type error</code></pre>
+          </div>
+          <p>
+            To drop the check, go back to <code>Container</code> — every typed container is one:
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">const loose: Container = app;
+loose.get(Mailer); // no type error</code></pre>
+          </div>
+          <p>
+            Inside a factory in a chain, use <code>inject()</code>. A factory that reads the variable the chain is being assigned to — <code>const c = createContainer().register({ provide: X, useCreate: () =&gt; c.get(Y) })</code> — is a type error, because the type of <code>c</code> would depend on itself.
+          </p>
+
+          <h3 id="typed-upgrading">
+            Upgrading<a
+              class="anchor"
+              href="#typed-upgrading"
+              aria-label="Link to Upgrading"
+              >#</a
+            >
+          </h3>
+          <p>
+            <code>register()</code> used to return <code>void</code>. Code that calls it on its own line needs no change. These rarer cases now fail to type-check; each case is listed with its fix:
+          </p>
+          <div class="opts">
+            <div class="opt">
+              <div class="opt-name">
+                returning the result where <code>void</code> is declared
+                <span class="opt-type"><code>(): void =&gt; c.register(A)</code></span>
+                <span class="opt-type"><code>useEffect(() =&gt; c.register(A))</code></span>
+                <span class="opt-type"><code>async (): Promise&lt;void&gt; =&gt; c.register(A)</code></span>
+                <span class="opt-type"><code>.then(() =&gt; c.register(A))</code></span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Fix: add braces without <code>return</code>: <code>() =&gt; { c.register(A); }</code>
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                reassigning an arrow variable with one that registers other providers
+              </div>
+              <div class="opt-body">
+                <p>
+                  Fix: use braces, or annotate the variable as <code>() =&gt; void</code>
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                <code>return c.register(A)</code> in only one branch with <code>noImplicitReturns</code>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Fix: call it, then <code>return;</code>
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                your own implementation or mock of <code>Container</code>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Fix: delegate to a real container, or cast: <code>register: fn as Container["register"]</code>
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                <code>Parameters&lt;Container["register"]&gt;</code>, which now resolves to <code>never</code>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Fix: use <code>ProviderOption[]</code>
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                mixed versions: a <code>Container</code> from an older version of the package is not assignable to the new <code>Container</code>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Fix: use one version of the package in the project (update or dedupe the dependency). The opposite direction, new to old, works.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="note warn">
+            <span class="note-label">Check removed</span>
+            <p>
+              An unknown property in a provider object, such as
+              <code>{ provide: X, useValue: 1, mutli: true }</code>, is no longer
+              a type error. Use the <a href="#p-helpers">typed helpers</a>, which
+              reject unknown options.
+            </p>
+          </div>
+        </section>
+
+        <!-- ──────────────────────────────────────────────────────────── -->
         <section id="deferred">
           <h2>
             Deferred registration<a
@@ -1646,6 +1925,35 @@ container.destroy();</code></pre>
               >#</a
             >
           </h2>
+
+          <h3 id="recipe-assert">
+            Check providers at startup<a
+              class="anchor"
+              href="#recipe-assert"
+              aria-label="Link to Check providers at startup"
+              >#</a
+            >
+          </h3>
+          <p>
+            <code>assertTokensRegistered</code> throws if any key is missing from the container and its parents, so a forgotten provider fails at startup instead of reading as <code>undefined</code> later. It takes tokens, classes and strings. A provider that is still parked counts as missing.
+          </p>
+          <div class="snippet">
+            <div class="snippet-head"><span class="snippet-lang">ts</span></div>
+            <pre><code data-lang="ts">import {
+  assertTokensRegistered,
+  createContainer,
+  createInjectionToken,
+} from "@dmytromykhailiuk/injectable";
+
+class Logger {}
+const API_URL = createInjectionToken&lt;string&gt;("API_URL");
+
+const container = createContainer();
+container.register(Logger);
+
+assertTokensRegistered(container, [API_URL, Logger, "APP_NAME"]);
+// throws ProvidersNotRegisteredError: Missing DI providers: API_URL, APP_NAME</code></pre>
+          </div>
 
           <h3 id="recipe-scope">
             Per-request scope<a
@@ -2034,6 +2342,9 @@ container.register(Logger, UserService, {
           <div class="snippet">
             <div class="snippet-head"><span class="snippet-lang">ts</span></div>
             <pre><code data-lang="ts">createInjectionToken&lt;T = unknown&gt;(id: string): InjectionToken&lt;T&gt;;
+createInjectionToken&lt;T, Id extends string&gt;(id: Id): InjectionToken&lt;T, Id&gt;;
+
+createContainer&lt;Keys&gt;(parent: TypedContainer&lt;Keys&gt;): TypedContainer&lt;Keys&gt;; // Container if Keys is every Provider
 createContainer(parent?: Container): Container;
 
 // Injection — same call shape as get()
@@ -2061,13 +2372,14 @@ interface InjectOptions {
             <div class="opt">
               <div class="opt-name">
                 register(...providers)<span class="opt-type"
-                  >(...ProviderOption[]): void</span
+                  >(...ProviderOption[]): TypedContainer</span
                 >
               </div>
               <div class="opt-body">
                 <p>
                   Instantiate and cache one or more providers. Order-independent
-                  — an unmet dependency parks until it arrives.
+                  — an unmet dependency parks until it arrives. Returns the same
+                  container, typed with the registered keys.
                 </p>
               </div>
             </div>
@@ -2112,6 +2424,67 @@ interface InjectOptions {
                   Observe <code>provider-registered</code> and
                   <code>container-destroyed</code> events. Returns an
                   unsubscribe function.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <h3 id="api-utilities">
+            TypedContainer and utilities<a
+              class="anchor"
+              href="#api-utilities"
+              aria-label="Link to Utilities"
+              >#</a
+            >
+          </h3>
+          <div class="opts">
+            <div class="opt">
+              <div class="opt-name">
+                TypedContainer&lt;Keys&gt;<span class="opt-type">extends Container</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  <code>get()</code> accepts only <code>Keys</code> and returns <code>T[]</code> for <code>{ multi: true }</code>; <code>register()</code> adds keys. <code>has</code>, <code>destroy</code> and <code>subscribe</code> are unchanged.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                provideValue(provide, useValue, options?)<span class="opt-type">provider object</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  A <code>useValue</code> provider whose value must match the key's type.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                provideFactory(provide, useCreate, options?)<span class="opt-type">provider object</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  A <code>useCreate</code> provider from a factory or a class.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                provideExisting(provide, useExisting, options?)<span class="opt-type">provider object</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  A <code>useExisting</code> alias whose target must match the key's type.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                assertTokensRegistered(container, tokens)<span class="opt-type">(): void</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Throws <code>ProvidersNotRegisteredError</code> listing every key that <code>has()</code> does not find.
                 </p>
               </div>
             </div>
@@ -2169,9 +2542,21 @@ interface InjectOptions {
                     provider being built).
                   </td>
                 </tr>
+                <tr>
+                  <td><code>ProvidersNotRegisteredError</code></td>
+                  <td>
+                    <code>assertTokensRegistered()</code> finds missing keys.
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
+          <p>
+            <code>ProvidersNotRegisteredError</code> also has
+            <code>tokens</code>, the missing keys (a class is listed by its
+            name), and <code>_tag: "ProvidersNotRegisteredError"</code>, a
+            literal type you can discriminate a union on.
+          </p>
         </section>
 
         <!-- ──────────────────────────────────────────────────────────── -->
@@ -2225,14 +2610,75 @@ interface InjectOptions {
             </div>
             <div class="opt">
               <div class="opt-name">
-                Missing deps are silent<span class="opt-type">use has()</span>
+                Missing deps are silent<span class="opt-type">assert at startup</span>
               </div>
               <div class="opt-body">
                 <p>
                   Because resolution is deferred, an unmet dependency reads as
                   <code>undefined</code> from <code>get()</code> rather than
-                  throwing at startup. Use <code>has()</code> to assert
-                  presence.
+                  throwing at startup. Use <code>has()</code> or
+                  <a href="#recipe-assert"><code>assertTokensRegistered</code></a>
+                  to assert presence.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                Typing lives in the return value<span class="opt-type">chain only</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  <code>register()</code> cannot change the type of a variable that is already declared. Keys accumulate only along a chain, and the keys of a plain parent are unknown to a typed child.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                Types are compared by shape<span class="opt-type">structural</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  A subclass of a registered class, or a class with the same shape, passes the check, and a registered empty class lets any class through. Classes with <code>private</code> or <code>#</code> fields are told apart. Tokens with the same value type need <a href="#tokens-named">named token types</a>.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                A typed key is not a value<span class="opt-type">may be undefined</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  <code>get()</code> still returns <code>undefined</code> if the provider is parked or the container was destroyed.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                inject() is not key-checked<span class="opt-type">factories, constructors</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Any key is accepted inside factories and constructors.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                multi needs the option<span class="opt-type">typed as T</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  On a typed container, <code>get(key)</code> without <code>{ multi: true }</code> is typed as <code>T</code> even for a multi key, though it returns an array.
+                </p>
+              </div>
+            </div>
+            <div class="opt">
+              <div class="opt-name">
+                Object providers are loosely checked<span class="opt-type">use provide*</span>
+              </div>
+              <div class="opt-body">
+                <p>
+                  Neither unknown properties nor a value that does not match the token are reported; the <a href="#p-helpers">typed helpers</a> report both.
                 </p>
               </div>
             </div>

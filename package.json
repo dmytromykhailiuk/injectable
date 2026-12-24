@@ -1,6 +1,6 @@
 {
   "name": "@dmytromykhailiuk/injectable",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Dependency injection with nested containers, full TypeScript typings, and an ergonomic, decorator-free API. Angular / NestJS providers without the framework.",
   "type": "module",
   "sideEffects": false,

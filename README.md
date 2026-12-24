@@ -34,7 +34,7 @@ container.register(UserService, Logger); // order does not matter
 container.get(UserService).greet("world"); // [log] hello, world
 ```
 
-The whole surface is three functions — `createContainer`, `inject`, `createInjectionToken` — plus a handful of provider shapes and error classes. It reads in one sitting.
+The core is three functions — `createContainer`, `inject`, `createInjectionToken` — plus a handful of provider shapes, a few optional helpers and error classes. It reads in one sitting.
 
 ---
 
@@ -48,6 +48,7 @@ The whole surface is three functions — `createContainer`, `inject`, `createInj
 - [inject() vs container.get()](#inject-vs-containerget)
 - [Injection options](#injection-options)
 - [Nested containers](#nested-containers)
+- [Typed containers](#typed-containers)
 - [Deferred registration](#deferred-registration)
 - [Lifecycle](#lifecycle)
 - [Recipes](#recipes)
@@ -67,7 +68,7 @@ npm i @dmytromykhailiuk/injectable
 
 Requires Node **18+** and TypeScript **5.0+**. No `reflect-metadata`, no `experimentalDecorators`, nothing to enable in the consuming project. ESM and CJS builds ship side by side with separate `.d.ts` / `.d.cts` declarations, and the package is side-effect-free and tree-shakeable.
 
-### Three functions, and that is all
+### Three core functions
 
 ```ts
 import {
@@ -77,7 +78,7 @@ import {
 } from "@dmytromykhailiuk/injectable";
 ```
 
-Everything else is a provider object you pass to `register()`, an option you pass to `inject()` / `get()`, or an error class you can `catch`.
+Everything else is a provider object you pass to `register()`, an option you pass to `inject()` / `get()`, or an error class you can `catch`. Four optional utilities sit on top: [`provideValue`, `provideFactory`, `provideExisting`](#typed-provider-helpers) and [`assertTokensRegistered`](#check-providers-at-startup).
 
 ---
 
@@ -214,6 +215,44 @@ container.get([Middleware]); // Middleware[]
 inject([Middleware]); // same, inside a factory
 ```
 
+### Typed provider helpers
+
+`provideValue`, `provideFactory` and `provideExisting` build the provider objects shown above. They check that the value, the factory result or the aliased key matches the type of the token or class. The object form does not.
+
+```ts
+import {
+  createContainer,
+  createInjectionToken,
+  inject,
+  provideExisting,
+  provideFactory,
+  provideValue,
+} from "@dmytromykhailiuk/injectable";
+
+class Logger {
+  log(message: string) {}
+}
+
+const PORT = createInjectionToken<number>("PORT");
+const ORIGIN = createInjectionToken<string>("ORIGIN");
+const APP_LOGGER = createInjectionToken<Logger>("APP_LOGGER");
+const HOOKS = createInjectionToken<string>("HOOKS");
+
+const container = createContainer();
+container.register(
+  provideValue(PORT, 8080),
+  provideFactory(ORIGIN, () => `http://localhost:${inject(PORT)}`),
+  provideExisting(APP_LOGGER, Logger),
+  provideValue(HOOKS, "before", { multi: true }),
+  Logger,
+);
+
+provideValue(PORT, "8080"); // type error: not a number
+container.register({ provide: PORT, useValue: "8080" }); // compiles (and throws here: PORT is taken)
+```
+
+The signature is `(key, value | factory or class | target key, options?)`, where the only option is `multi`, so a typo such as `{ mutli: true }` is a type error. A string key carries no type, so it accepts any value.
+
 ---
 
 ## Injection tokens
@@ -233,7 +272,23 @@ container.register({ provide: CONFIG, useValue: { retries: 3 } });
 container.get(CONFIG).retries; // 3 — typed, no `get<Config>` needed
 ```
 
-The `id` is a label for debugging only. Two tokens made with the same `id` are still distinct — symbols are compared by identity. Plain strings work as keys too (`container.get("CONFIG")`), but a token is safer for anything beyond a quick prototype.
+The `id` is a label for debugging and error messages. Two tokens made with the same `id` are still distinct — symbols are compared by identity. Plain strings work as keys too (`container.get("CONFIG")`), but a token is safer for anything beyond a quick prototype.
+
+### Named token types
+
+To the compiler, two tokens with the same value type are the same type, so a [typed container](#typed-containers) cannot tell them apart. Pass the name as a second type argument to separate them:
+
+```ts
+const API_URL = createInjectionToken<string, "API_URL">("API_URL");
+const APP_NAME = createInjectionToken<string, "APP_NAME">("APP_NAME");
+
+const container = createContainer().register({ provide: API_URL, useValue: "/api" });
+
+container.get(API_URL); // string
+container.get(APP_NAME); // type error: not registered
+```
+
+This is a type-level name only: two different tokens with the same value type **and** the same name are still identical to the compiler.
 
 ---
 
@@ -314,6 +369,97 @@ child.get(HOOKS, { multi: true }); // ["child", "root"]
 
 ---
 
+## Typed containers
+
+`register()` returns the container it was called on — the same object — with a type that remembers the registered keys. `get()` on that value accepts only those keys.
+
+```ts
+import {
+  type Container,
+  type TypedContainer,
+  createContainer,
+  createInjectionToken,
+} from "@dmytromykhailiuk/injectable";
+
+class Logger {
+  log(message: string) {}
+}
+class Mailer {
+  send(to: string) {}
+}
+const API_URL = createInjectionToken<string>("API_URL");
+
+const app = createContainer()
+  .register(Logger)
+  .register(
+    { provide: API_URL, useValue: "https://api.example.com" },
+    { provide: "APP_NAME", useValue: "shop" },
+  );
+
+app.get(Logger); // Logger
+app.get(API_URL); // string
+app.get<string>("APP_NAME"); // string — you name the type of a string key
+app.get(Mailer); // type error: not registered
+```
+
+**Calling `register()` on its own line works as before.** It cannot change the type of a variable that is already declared, so a plain container stays plain and `get()` accepts any key:
+
+```ts
+const container = createContainer(); // Container
+container.register(Logger);
+container.get(Mailer); // no type error, undefined at runtime
+```
+
+The same applies to a typed variable: `app.register(Mailer)` on a separate line registers `Mailer`, but `app.get(Mailer)` is still a type error. Keys accumulate only along the chain.
+
+### Children and parameters
+
+A child of a typed container inherits its keys and adds its own. A child of a plain `Container` does not know the parent's keys.
+
+```ts
+const scope = createContainer(app).register(Mailer);
+
+scope.get(Logger); // inherited
+scope.get(Mailer); // own
+```
+
+Use `TypedContainer<...>` to require keys in a parameter. A container with more keys fits; one without them, or a plain `Container`, does not.
+
+```ts
+function greet(c: TypedContainer<typeof Logger>) {
+  c.get(Logger).log("hi");
+}
+
+greet(scope);
+greet(createContainer()); // type error
+```
+
+To drop the check, go back to `Container` — every typed container is one:
+
+```ts
+const loose: Container = app;
+loose.get(Mailer); // no type error
+```
+
+Inside a factory in a chain, use `inject()`. A factory that reads the variable the chain is being assigned to — `const c = createContainer().register({ provide: X, useCreate: () => c.get(Y) })` — is a type error, because the type of `c` would depend on itself.
+
+### Upgrading
+
+`register()` used to return `void`. Code that calls it on its own line needs no change. These rarer cases now fail to type-check:
+
+| Code                                                                                                                                   | Fix                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| returning the result where `void` is declared: `(): void => c.register(A)`, `useEffect(() => c.register(A))`, `async (): Promise<void> => c.register(A)`, `.then(() => c.register(A))` | add braces without `return`: `() => { c.register(A); }`                   |
+| reassigning an arrow variable with one that registers other providers                                                                  | use braces, or annotate the variable as `() => void`                      |
+| `return c.register(A)` in only one branch with `noImplicitReturns`                                                                     | call it, then `return;`                                                   |
+| your own implementation or mock of `Container`                                                                                         | delegate to a real container, or cast: `register: fn as Container["register"]` |
+| `Parameters<Container["register"]>`, which now resolves to `never`                                                                     | use `ProviderOption[]`                                                    |
+| mixed versions: a `Container` from an older version of the package is not assignable to the new `Container`                            | use one version of the package in the project (update or dedupe the dependency); new to old works |
+
+One check is also gone: an unknown property in a provider object, such as `{ provide: X, useValue: 1, mutli: true }`, is no longer a type error. Use the [`provide*` helpers](#typed-provider-helpers), which reject unknown options.
+
+---
+
 ## Deferred registration
 
 Registration order does not matter. If a provider being built calls `inject()` for a token that has not been registered yet, the container **parks** that registration and re-runs it automatically as soon as the missing token arrives.
@@ -372,6 +518,27 @@ container.has(Logger); // boolean
 ---
 
 ## Recipes
+
+### Check providers at startup
+
+`assertTokensRegistered` throws if any key is missing from the container and its parents, so a forgotten provider fails at startup instead of reading as `undefined` later. It takes tokens, classes and strings. A provider that is still parked counts as missing.
+
+```ts
+import {
+  assertTokensRegistered,
+  createContainer,
+  createInjectionToken,
+} from "@dmytromykhailiuk/injectable";
+
+class Logger {}
+const API_URL = createInjectionToken<string>("API_URL");
+
+const container = createContainer();
+container.register(Logger);
+
+assertTokensRegistered(container, [API_URL, Logger, "APP_NAME"]);
+// throws ProvidersNotRegisteredError: Missing DI providers: API_URL, APP_NAME
+```
 
 ### Per-request scope
 
@@ -575,10 +742,13 @@ NestJS resolves the entire module graph at bootstrap and throws if anything is u
 ```ts
 // Tokens & containers
 createInjectionToken<T = unknown>(id: string): InjectionToken<T>;
+createInjectionToken<T, Id extends string>(id: Id): InjectionToken<T, Id>;
+
+createContainer<Keys>(parent: TypedContainer<Keys>): TypedContainer<Keys>; // Container if Keys is every Provider
 createContainer(parent?: Container): Container;
 
 interface Container {
-  register(...providers: ProviderOption[]): void;
+  register(...providers: ProviderOption[]): TypedContainer</* keys of providers */>;
   get<T>(token: InjectionToken<T> | (new () => T), options?: InjectOptions): T;
   get<T>(token: [new () => T], options?: InjectOptions): T[];
   get<T = unknown>(token: string, options?: InjectOptions): T;
@@ -586,6 +756,18 @@ interface Container {
   destroy(): void;
   subscribe(fn: (event: ContainerEvent) => void): () => void;
 }
+
+// A Container that knows its keys
+interface TypedContainer<Keys extends Provider> extends Container {
+  register(...providers: ProviderOption[]): TypedContainer<Keys | /* keys of providers */>;
+  get: TypedResolver<Keys>; // same call shape as get(), limited to Keys; { multi: true } returns T[]
+}
+
+// Utilities
+provideValue(provide, useValue, options?: { multi?: boolean });
+provideFactory(provide, useCreate, options?: { multi?: boolean });
+provideExisting(provide, useExisting, options?: { multi?: boolean });
+assertTokensRegistered(container: Container, tokens: readonly Provider[]): void;
 
 // Injection — same call shape as get()
 inject<T>(token: InjectionToken<T> | (new () => T), options?: InjectOptions): T;
@@ -625,6 +807,9 @@ All are exported and can be caught with `instanceof`.
 | `MultiProviderConflictError`     | a token is registered — or read — both as multi and non-multi.              |
 | `EmptyTokenError`                | a provider is registered under an empty string token.                       |
 | `MissingProviderError`           | a required `inject()` cannot resolve (parks the provider being built).      |
+| `ProvidersNotRegisteredError`    | `assertTokensRegistered()` finds missing keys.                              |
+
+`ProvidersNotRegisteredError` also has `tokens`, the missing keys (a class is listed by its name), and `_tag: "ProvidersNotRegisteredError"`, a literal type you can discriminate a union on.
 
 ---
 
@@ -635,7 +820,13 @@ All are exported and can be caught with `instanceof`.
 - **No constructor-type injection.** There is no `reflect-metadata`, so you cannot inject from a parameter's declared type — use `inject()` (a default parameter is the closest form).
 - **No module system.** Group providers with a plain function (see [Recipes](#recipes)).
 - **Circular dependencies do not resolve.** If two providers each `inject()` the other, both park forever and `get()` returns `undefined` for both — there is no cycle-detection error. Break the cycle with a factory that resolves one side lazily.
-- **A genuinely missing dependency is silent.** Because resolution is deferred, an unmet dependency reads as `undefined` from `get()` rather than throwing at startup. Use `has()` if you need to assert presence.
+- **A genuinely missing dependency is silent.** Because resolution is deferred, an unmet dependency reads as `undefined` from `get()` rather than throwing at startup. Use `has()` or [`assertTokensRegistered`](#check-providers-at-startup) if you need to assert presence.
+- **Typing lives in the returned value.** `register()` cannot change the type of a variable that is already declared. Keys accumulate only along a chain, and the keys of a plain parent are unknown to a typed child.
+- **Types are compared by shape.** A subclass of a registered class, or a class with the same shape, passes the check, and a registered empty class lets any class through. Classes with `private` or `#` fields are told apart. Tokens with the same value type need [named token types](#named-token-types).
+- **A typed key does not guarantee a value.** `get()` still returns `undefined` if the provider is parked or the container was destroyed.
+- **`inject()` is not key-checked** inside factories and constructors.
+- **`multi` needs the option.** On a typed container, `get(key)` without `{ multi: true }` is typed as `T` even for a multi key, though it returns an array.
+- **Object providers are loosely checked.** Neither unknown properties nor a value that does not match the token are reported; the [`provide*` helpers](#typed-provider-helpers) report both.
 
 ---
 

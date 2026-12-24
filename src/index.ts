@@ -1,6 +1,8 @@
 export { createContainer } from "./container";
 export { inject } from "./inject";
 export { createInjectionToken } from "./tokens";
+export { provideExisting, provideFactory, provideValue } from "./providers";
+export { assertTokensRegistered } from "./assertions";
 
 export {
   EmptyTokenError,
@@ -8,6 +10,7 @@ export {
   MissingProviderError,
   MultiProviderConflictError,
   ProviderAlreadyRegisteredError,
+  ProvidersNotRegisteredError,
 } from "./errors";
 
 export type {
@@ -17,13 +20,20 @@ export type {
   ContainerEvent,
   InjectionToken,
   InjectOptions,
+  KeyedProvider,
+  MultiInjectOptions,
   OptionalInjectOptions,
   Provider,
   ProviderClass,
   ProviderFn,
   ProviderOption,
+  ProviderOptionBase,
   ProviderRegisteredEvent,
+  RegisteredKey,
+  ResolvedValue,
   Resolver,
+  TypedContainer,
+  TypedResolver,
   UseCreateProvider,
   UseExistingProvider,
   UseValueProvider,

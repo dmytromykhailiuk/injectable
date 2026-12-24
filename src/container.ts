@@ -14,6 +14,7 @@ import type {
   Provider,
   ProviderClass,
   ProviderOption,
+  TypedContainer,
   UseCreateProvider,
   UseValueProvider,
 } from "./types";
@@ -27,7 +28,11 @@ import { isClass, providerKey, resolveProviderArg, tokenOf } from "./utils";
  * (child values first). Registration is order-independent — a provider whose
  * dependency is not registered yet is parked and re-run once it arrives.
  */
-export const createContainer = (parent?: Container): Container => {
+export function createContainer<Keys extends Provider>(
+  parent: TypedContainer<Keys>,
+): Provider extends Keys ? Container : TypedContainer<Keys>;
+export function createContainer(parent?: Container): Container;
+export function createContainer(parent?: Container): Container {
   const instanceByToken = new Map<string | symbol, unknown>();
   const pendingByMissingToken = new Map<string | symbol, ProviderOption[]>();
   const subscribers = new Set<(event: ContainerEvent) => void>();
@@ -207,8 +212,8 @@ export const createContainer = (parent?: Container): Container => {
       return { registered, token, provider };
     });
 
-  return Object.freeze<Container>({
-    register: (...providers: ProviderOption[]): void => {
+  const container = Object.freeze<Container>({
+    register: ((...providers: readonly ProviderOption[]): Container => {
       useOnlyHost = true;
       const results = providers.map((provider) => registerOne(provider));
       useOnlyHost = false;
@@ -219,7 +224,8 @@ export const createContainer = (parent?: Container): Container => {
           handleDependentProviders(token);
         }
       }
-    },
+      return container;
+    }) as Container["register"],
     get: ((provider: Provider | [ProviderClass], options?: InjectOptions) =>
       resolveProviderArg(resolveToken, provider, false, options)) as Container["get"],
     has: (provider: Provider | [ProviderClass]): boolean => {
@@ -247,4 +253,6 @@ export const createContainer = (parent?: Container): Container => {
       };
     },
   });
-};
+
+  return container;
+}
